@@ -1,0 +1,63 @@
+name: Application checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend behavior and security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: newbert-backend
+    env:
+      NODE_ENV: test
+      GEMINI_API_KEY: ""
+      GITHUB_TOKEN: ""
+      YOUTUBE_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: newbert-backend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Run isolated backend tests
+        run: npm test
+
+  frontend:
+    name: Frontend logic and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: newbert-frontend
+    env:
+      VITE_API_URL: http://localhost:5000/api
+      VITE_GOOGLE_CLIENT_ID: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: newbert-frontend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Run frontend logic tests
+        run: npm test
+      - name: Build the web application
+        run: npm run build

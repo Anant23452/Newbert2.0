@@ -1,0 +1,25 @@
+# Local credentials; keep documented, non-secret examples.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Reproducible dependencies, caches and build output.
+node_modules/
+.npm-cache/
+.cache/
+dist/
+build/
+coverage/
+.vercel/
+.netlify/
+
+# Local logs and operating-system files.
+*.log
+.DS_Store
+Thumbs.db
+
+# Local editor state.
+.idea/
+.vscode/*
+!.vscode/extensions.json

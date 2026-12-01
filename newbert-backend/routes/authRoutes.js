@@ -7,9 +7,10 @@ const { OAuth2Client } = require("google-auth-library");
 const requireAuth = require("../middleWare/authMiddleware");
 const Profile = require("../Models/Profile");
 const { hasJoinBasics, memberType } = require("../services/profileCompletionService");
+const { bodyObject, normalizeEmail, registrationInput, loginInput, reservedStaffEmail } = require("../services/authValidation");
 
 function publicUser(user) { const admins = (process.env.ADMIN_EMAILS || "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean); return { id: user._id, name: user.name, email: user.email, avatar: user.avatarUrl || "", isAdmin: admins.includes(String(user.email || "").toLowerCase()) }; }
-function createToken(user) { return jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" }); }
+function createToken(user) { return jwt.sign({ id: String(user._id) }, process.env.JWT_SECRET, { algorithm: "HS256", expiresIn: "7d" }); }
 async function ensureProfile(user, avatarUrl) {
   return Profile.findOneAndUpdate({ userId: user._id }, { $setOnInsert: { avatarUrl: avatarUrl || user.avatarUrl || "" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
 }
@@ -20,23 +21,29 @@ function authenticationResponse(user, profile) {
 
 router.post("/register", async (req, res, next) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name?.trim() || !email?.trim() || !password || password.length < 8) return res.status(400).json({ message: "Name, email, and a password of at least 8 characters are required." });
-    const normalizedEmail = email.trim().toLowerCase();
-    if (await User.exists({ email: normalizedEmail })) return res.status(409).json({ message: "An account with this email already exists." });
-    const user = await User.create({ name: name.trim(), email: normalizedEmail, passwordHash: await bcrypt.hash(password, 12) });
+    const input = registrationInput(req.body);
+    if (!input) return res.status(400).json({ message: "Use a name of 1–80 characters, a valid email, and a password of at least 8 characters and at most 72 UTF-8 bytes." });
+    // Staff addresses must prove ownership through Google before receiving
+    // email-based permissions. Existing accounts are not changed here.
+    if (reservedStaffEmail(input.email)) return res.status(403).json({ message: "Use Google sign-in for this email address, or contact the administrator." });
+    if (await User.exists({ email: input.email })) return res.status(409).json({ message: "An account with this email already exists." });
+    const user = await User.create({ name: input.name, email: input.email, passwordHash: await bcrypt.hash(input.password, 12) });
     const profile = await ensureProfile(user);
     return res.status(201).json(authenticationResponse(user, profile));
-  } catch (error) { return next(error); }
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ message: "An account with this email already exists." });
+    return next(error);
+  }
 });
 
 router.post("/google", async (req, res, next) => {
   try {
     if (!process.env.GOOGLE_CLIENT_ID) return res.status(503).json({ message: "Google sign-in is not configured." });
-    if (!req.body.credential) return res.status(400).json({ message: "Google credential is required." });
-    const ticket = await new OAuth2Client(process.env.GOOGLE_CLIENT_ID).verifyIdToken({ idToken: req.body.credential, audience: process.env.GOOGLE_CLIENT_ID });
+    const { credential } = bodyObject(req.body);
+    if (typeof credential !== "string" || !credential.trim() || credential.length > 16384) return res.status(400).json({ message: "A valid Google credential is required." });
+    const ticket = await new OAuth2Client(process.env.GOOGLE_CLIENT_ID).verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
     const google = ticket.getPayload();
-    if (!google?.sub || !google.email || !google.email_verified) return res.status(401).json({ message: "Google did not verify this email address." });
+    if (typeof google?.sub !== "string" || !google.sub || !normalizeEmail(google.email) || google.email_verified !== true) return res.status(401).json({ message: "Google did not verify this email address." });
     let user = await User.findOne({ $or: [{ googleId: google.sub }, { email: google.email.toLowerCase() }] }).select("+googleId");
     if (!user) user = await User.create({ name: google.name || google.email.split("@")[0], email: google.email.toLowerCase(), googleId: google.sub, avatarUrl: google.picture || "" });
     else if (!user.googleId) { user.googleId = google.sub; if (!user.avatarUrl && google.picture) user.avatarUrl = google.picture; await user.save(); }
@@ -50,8 +57,11 @@ router.post("/google", async (req, res, next) => {
 
 router.post("/login", async (req, res, next) => {
   try {
-    const user = await User.findOne({ email: req.body.email?.trim().toLowerCase() }).select("+passwordHash");
-    if (!user || !(await bcrypt.compare(req.body.password || "", user.passwordHash))) return res.status(401).json({ message: "Invalid email or password." });
+    const input = loginInput(req.body);
+    if (!input) return res.status(400).json({ message: "Enter a valid email and password." });
+    const user = await User.findOne({ email: input.email }).select("+passwordHash");
+    if (!user || typeof user.passwordHash !== "string" || !user.passwordHash
+        || !(await bcrypt.compare(input.password, user.passwordHash))) return res.status(401).json({ message: "Invalid email or password." });
     const profile = await ensureProfile(user);
     return res.json(authenticationResponse(user, profile));
   } catch (error) { return next(error); }

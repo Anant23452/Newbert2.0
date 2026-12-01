@@ -1,22 +1,36 @@
-# Newbert Frontend
+# Newbert web application
 
-Read [Frontend to Backend Guide](docs/FRONTEND_BACKEND_GUIDE.md) before connecting this frontend to the backend. It explains every Newbert screen, current dummy data, local storage, future APIs, database models, and recommended backend order.
+React + Vite frontend for the Newbert student career and learning workspace.
 
-Read [AI Implementation Playbook](docs/AI_IMPLEMENTATION_PLAYBOOK.md) to understand how Newbert should use AI for alumni comparison, job matching, Resume AI, courses, company readiness, notes, RAG, safety, and future training.
+Start with the [project README](../README.md) for product scope, both applications, screenshots and setup. The frontend has its own package and lockfile.
 
-## React + Vite
+## Local development
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+```bash
+npm ci
+cp .env.example .env
+npm run dev
+```
 
-Currently, two official plugins are available:
+Set `VITE_API_URL=http://localhost:5000/api` and start the backend separately. Google sign-in is optional; its public client ID must match the backend configuration. All `VITE_` values are delivered to the browser: never put provider keys or a JWT signing secret here.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Checks
 
-## React Compiler
+```bash
+npm test
+npm run build
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The test script covers utility behavior in `src/utils/` and `tests/`; it is not a complete browser/end-to-end suite. The existing `npm run lint` command is also available for local review; it is not currently a CI gate.
 
-## Expanding the ESLint configuration
+## Code map
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Location | Responsibility |
+| --- | --- |
+| `src/Context/AuthContext.jsx` | Account state, cached profile, profile sync and client logout |
+| `src/Services/api.js` | API base URL and bearer-token request interceptor |
+| `src/pages/` | Product screens |
+| `src/components/`, `src/profileComponents/`, `src/planComponents/` | Shared and feature UI |
+| `src/utils/` | Calculations, formatting, resume review and study/activity helpers |
+
+Read the [current authentication contract](../docs/AUTHENTICATION.md) and [AI implementation map](../docs/AI_SYSTEM.md). The older [Frontend to Backend Guide](docs/FRONTEND_BACKEND_GUIDE.md) and [AI Implementation Playbook](docs/AI_IMPLEMENTATION_PLAYBOOK.md) retain historical planning context; their future-work lists are not a current implementation checklist.
