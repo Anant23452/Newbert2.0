@@ -36,21 +36,6 @@ const BranchNotes = lazy(() => import('./pages/Notes').then((module) => ({ defau
 const CareerDNA = lazy(() => import('./pages/CareerDNA'));
 
 
-function AnalysisEntry({ children }) {
-  const { profile } = useAuth();
-  const location = useLocation();
-  const [preview, setPreview] = React.useState(false);
-  if (preview || profile?.memberType !== 'JUNIOR' || profile.profileDetailsCompleted) return children;
-  return <main className="min-h-screen bg-slate-950 px-5 py-24 text-white">
-    <section className="mx-auto max-w-lg rounded-2xl border border-white/15 p-7">
-      <h1 className="text-2xl font-bold">Make this analysis relevant to you</h1>
-      <p className="my-5 text-slate-300">Add your branch and career direction. You can choose “Still exploring” and leave social links blank.</p>
-      <Link className="inline-block rounded-lg bg-lime-400 px-4 py-3 font-bold text-slate-950" to="/profile/complete" state={{ afterProfile: location.pathname + location.search }}>Complete my profile</Link>
-      <button className="ml-4 py-3 underline" onClick={() => setPreview(true)}>Explore first</button>
-    </section>
-  </main>;
-}
-
 function Routing() {
   const { profile, loading, isAuthenticated, error, refreshProfile, logout } = useAuth();
   const location = useLocation();
@@ -67,11 +52,11 @@ function Routing() {
         <Route path="/join" element={<JoinNewbert/>}/>
         <Route path="/profile/complete" element={<JuniorProfileChat/>}/>
         <Route path="/alumni-wall/:alumniId" element={<AlumniProfile/> }/>
-        <Route path="/alumni-wall/:alumniId/career-dna" element={<AnalysisEntry><CareerDNA/></AnalysisEntry> }/>
+        <Route path="/alumni-wall/:alumniId/career-dna" element={<CareerDNA/> }/>
         <Route path="/profile" element={<Profile/> }/>
         <Route path="/profile/:userId" element={<PublicProfile/> }/>
         <Route path="/complete-profile" element={<Navigate to="/join" replace/>}/>
-        <Route path="/roadmap" element={<AnalysisEntry><Roadmap/></AnalysisEntry> }/>
+        <Route path="/roadmap" element={<Roadmap/> }/>
         < Route path="/jobs" element={<Jobs/> }/>
         <Route path="/admin/jobs" element={<AdminJobs/> }/>
         <Route path="/admin/courses" element={<AdminCourses/>}/>
