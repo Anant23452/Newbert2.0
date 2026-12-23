@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Trophy, Menu, Moon, Sun, X } from "lucide-react";
 import { ThemeContext } from "../Context/ThemeContext";
 import useAuth from "../hook/useAuth";
 import API from "../Services/api";
@@ -11,6 +11,7 @@ const links = [
   { to: "/", label: "Today" },
   { to: "/alumni-wall", label: "Alumni" },
   { to: "/roadmap", label: "My Plan" },
+  { to: "/leaderboard", label: <span className="inline-flex items-center gap-1"><Trophy size={16} color="#ce940e"/>Leaderboard</span> },
 ];
 
 export default function Navbar({ onSignIn }) {
@@ -48,7 +49,7 @@ export default function Navbar({ onSignIn }) {
 
         {/* Desktop Direct Navigation */}
         <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Primary navigation">
-          {links.filter((link) => ["/", "/alumni-wall", "/roadmap", "/jobs"].includes(link.to)).map((link) => (
+          {links.filter((link) => ["/", "/alumni-wall", "/roadmap", "/leaderboard"].includes(link.to)).map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
