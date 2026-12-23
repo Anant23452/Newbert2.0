@@ -204,7 +204,7 @@ export default function QuestionRenderer({
             placeholder="Tell us what happened in your own journey. Approximate details are fine; leave out anything you do not remember."
             className="w-full rounded-xl border border-slate-700 bg-slate-900 p-4 text-sm text-white"
           />
-          <VoiceAnswer value={raw} onChange={setRaw} disabled={busy}/>
+          {audience !== 'student' && <VoiceAnswer value={raw} onChange={setRaw} disabled={busy}/>}
           {['projects', 'skillsAtSelection'].includes(q.id) && <ResumeAnswer disabled={busy} onUse={setRaw}/>}
           <p className="text-xs text-slate-400">AI organises your words without adding facts. Review the suggestions before confirming.</p>
           <button className="ac-primary" disabled={busy || !raw.trim()} onClick={() => onExtract(q.id, raw)}>
@@ -223,7 +223,7 @@ export default function QuestionRenderer({
               repositories={repositories}
               detectedSkills={detectedSkills}
             />
-            {['text', 'textarea'].includes(q.type) && <VoiceAnswer value={typeof value === 'string' ? value : ''} onChange={setValue} disabled={busy} maxLength={q.maxLength || 6000}/>}
+            {audience !== 'student' && ['text', 'textarea'].includes(q.type) && <VoiceAnswer value={typeof value === 'string' ? value : ''} onChange={setValue} disabled={busy} maxLength={q.maxLength || 6000}/>}
             {['projects', 'skillsAtSelection'].includes(q.id) && <p className="text-xs text-slate-400">Repository languages are current signals, not proof of your skill level or what you knew at selection. Confirm your contribution and timing yourself.</p>}
 
             {['GITHUB', 'LEETCODE'].includes(q.platform) && (
