@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { ThemeContext } from "../Context/ThemeContext";
 import useAuth from "../hook/useAuth";
 import API from "../Services/api";
@@ -11,12 +11,6 @@ const links = [
   { to: "/", label: "Today" },
   { to: "/alumni-wall", label: "Alumni" },
   { to: "/roadmap", label: "My Plan" },
-  { to: "/jobs", label: "Jobs" },
-  { to: "/resume-ai", label: "Resume AI" },
-  { to: "/courses", label: "Courses" },
-  { to: "/study", label: "Study Studio" },
-  { to: "/leaderboard", label: "Leaderboard" },
-  { to: "/mentorship", label: "Mentorship" },
 ];
 
 export default function Navbar({ onSignIn }) {
@@ -70,13 +64,12 @@ export default function Navbar({ onSignIn }) {
               {link.to === "/" && !identity ? "Home" : link.label}
             </NavLink>
           ))}
-          <details className="relative" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
-            <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-slate-300 hover:text-white">Explore <ChevronDown size={15}/></summary>
+          {user?.isAdmin && <details className="relative" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
+            <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-slate-300 hover:text-white">Admin</summary>
             <div className="absolute left-0 top-full mt-2 grid w-56 gap-1 rounded-lg border border-white/15 bg-[#151a13] p-2 shadow-xl">
-              {links.filter((link) => !["/", "/alumni-wall", "/roadmap", "/jobs"].includes(link.to)).map((link) => <NavLink key={link.to} to={link.to} onClick={(event) => { event.currentTarget.closest("details").open = false; }} className={({ isActive }) => `rounded px-3 py-2 text-sm ${isActive ? "bg-orange-400/10 text-orange-300" : "text-slate-300 hover:bg-white/5"}`}>{link.label}</NavLink>)}
               {user?.isAdmin && <Link to="/admin/notes" className="border-t border-white/10 px-3 py-2 text-sm text-orange-300" onClick={(event) => { event.currentTarget.closest("details").open = false; }}>Admin Notes</Link>}
             </div>
-          </details>
+          </details>}
         </nav>
 
         {/* Right Section: Theme Toggle, Profile/Avatar, Admin Links, Build My Plan */}
