@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import useAuth from '../hook/useAuth';
 import QuestionRenderer from '../components/AlumniChat/QuestionRenderer';
@@ -14,7 +14,7 @@ const questions = [
   { id: 'skills', section: 'Your work', text: 'Which skills have you actually practised so far?', type: 'skills', required: false, fields: [{ id: 'name', label: 'Skill', type: 'text', required: true }] },
   { id: 'projects', section: 'Your work', text: 'How many projects have you completed?', type: 'number', required: false, min: 0, max: 1000 },
   { id: 'cgpa', section: 'Studies', text: 'Would you like to include your CGPA?', type: 'number', required: false, min: 0, max: 10 },
-  { id: 'bio', section: 'About you', text: 'Tell other students a little about yourself.', type: 'textarea', required: false, maxLength: 600 },
+  { id: 'bio', section: 'About you', text: 'What are you learning, and what have you enjoyed building or exploring? A sentence or two is enough.', type: 'textarea', required: false, maxLength: 600 },
   { id: 'github', section: 'Profiles', text: 'Do you have a GitHub profile?', type: 'url', required: false },
   { id: 'leetcode', section: 'Profiles', text: 'Do you have a LeetCode profile?', type: 'url', required: false },
   { id: 'linkedin', section: 'Profiles', text: 'Would you like to add LinkedIn?', type: 'url', required: false },
@@ -36,75 +36,7 @@ function answerMap(profile) {
   return map;
 }
 
-import VoiceAnswer from '../components/AlumniChat/VoiceAnswer';
-
 export default function JuniorProfileChat() {
-  const { profile, loading } = useAuth();
-  const [full, setFull] = useState(false);
-  if (full || !profile || loading) return <DetailedChat/>;
-  return <QuickProfile key={profile.userId} profile={profile} openFull={() => setFull(true)}/>;
-}
-
-function QuickProfile({ profile, openFull }) {
-  const { saveProfile } = useAuth();
-  const navigate = useNavigate();
-  const destination = useLocation().state?.afterProfile;
-  const ids = ['name', 'branch', 'targetRole', 'bio', 'github', 'leetcode', 'linkedin'];
-  const initial = Object.fromEntries(ids.map(id => [id, profile[id] || '']));
-  const [draft, setDraft] = useState(initial);
-  const [step, setStep] = useState(() => ['name','branch','targetRole'].find(id => !initial[id].trim()) || 'review');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const q = questions.find(item => item.id === step);
-  const update = value => setDraft(old => ({ ...old, [step]: value }));
-  const missing = ['name','branch','targetRole'].find(id => !draft[id].trim());
-  useEffect(() => () => window.speechSynthesis?.cancel(), [step]);
-  function speak() {
-    window.speechSynthesis.cancel();
-    const prompt = new SpeechSynthesisUtterance(q.text);
-    prompt.lang = 'en-IN';
-    window.speechSynthesis.speak(prompt);
-  }
-  async function submit() {
-    if (busy || missing) return;
-    setBusy(true);
-    setError('');
-    try {
-      const changes = Object.fromEntries(ids.filter(id => draft[id].trim() !== initial[id]).map(id => [id, draft[id].trim()]));
-      if (Object.keys(changes).length && !await saveProfile(changes)) throw new Error('Please sign in again.');
-      navigate(typeof destination === 'string' && /^\/(roadmap|alumni-wall\/[^/]+\/career-dna)(\?|$)/.test(destination) ? destination : '/profile', { replace: true });
-    } catch (err) { setError(err.response?.data?.message || err.message || 'Please retry.'); }
-    finally { setBusy(false); }
-  }
-  return <main className="alumni-chat-page"><div className="ac-shell">
-    <Link className="ac-back" to="/">← Today</Link>
-    <section className="ac-review">
-      <p className="ac-kicker">{profile.college} · Class of {profile.graduationYear}</p>
-      {q ? <div key={step}>
-        <h1><label htmlFor="quick-answer">{q.text}</label></h1>
-        {q.type !== 'url' && window.speechSynthesis && <button className="ac-secondary" onClick={speak}>Hear question</button>}
-        <textarea id="quick-answer" className="my-4 block w-full rounded-xl border border-white/25 bg-slate-900 p-4 text-white" rows={step === 'bio' ? 5 : 2} maxLength={q.maxLength || 250} value={draft[step]} onChange={e => update(e.target.value)}/>
-        {q.type === 'url' ? <p>Paste your profile URL manually. Links are optional.</p> :
-          <VoiceAnswer value={draft[step]} onChange={update} maxLength={q.maxLength || 250}/>}
-        {step === 'targetRole' && <button className="ac-secondary" onClick={() => update('Still exploring')}>Still exploring</button>}
-        <div className="ac-actions"><button className="ac-primary" onClick={() => setStep(missing && missing !== step ? missing : 'review')}>Continue</button>
-        <button className="ac-secondary" onClick={() => setStep('review')}>Review all</button></div>
-      </div> : <>
-        <h1>Review your profile</h1>
-        <p>Check the transcript before saving. Only your name, branch and direction are needed here. Leaving this page discards unsaved edits.</p>
-        {ids.map((id,i) => <article key={id}><div className="ac-review-heading">
-          <h3>{['Name','Branch','Career direction','About me','GitHub','LeetCode','LinkedIn'][i]}</h3>
-          <button disabled={busy} className="ac-secondary" onClick={() => setStep(id)}>{draft[id] ? 'Edit' : 'Add'}</button>
-        </div><p className="break-words">{draft[id] || (i < 3 ? 'Needed' : 'Optional')}</p></article>)}
-        {error && <p role="alert">{error}</p>}
-        <div className="ac-actions"><button className="ac-primary" disabled={busy} onClick={() => missing ? setStep(missing) : submit()}>{busy ? 'Saving…' : missing ? 'Finish essentials' : 'Confirm and continue'}</button>
-        {!busy && ids.every(id => draft[id] === initial[id]) && <button className="ac-secondary" onClick={openFull}>More details and skills</button>}</div>
-      </>}
-    </section>
-  </div></main>;
-}
-
-function DetailedChat() {
   const { profile, saveProfile, loading } = useAuth();
   const navigate = useNavigate();
   const userId = profile?.userId || 'loading';
