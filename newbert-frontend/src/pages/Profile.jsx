@@ -4,7 +4,7 @@ import API from "../Services/api";
 import useAuth from "../hook/useAuth";
 import { BRANCH_OPTIONS, TARGET_ROLE_OPTIONS, getSkillSuggestions, normalizeSkillName } from "../data/profileOptions";
 import CollegeAutocomplete from "../components/CollegeAutocomplete";
-import CareerDashboard from "../profileComponents/CareerDashboard";
+import StudentPortfolio from "../profileComponents/StudentPortfolio";
 import MomentumSection from "../profileComponents/MomentumSection";
 import StreakLeaderboardPreview from "../profileComponents/StreakLeaderboardPreview";
 import { ThemeContext } from "../Context/ThemeContext";
@@ -12,7 +12,7 @@ import PrivacySelector from "../profileComponents/PrivacySelector";
 
 export default function Profile() {
   const { profile, loading: profileLoading, error: profileError, saveProfile, logout } = useAuth();
-  const {theme, toggle} = useContext(ThemeContext);
+  const {toggle} = useContext(ThemeContext);
   const [editing, setEditing] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const location = useLocation();
@@ -50,7 +50,7 @@ export default function Profile() {
       />
     );
 
-  return <><div className="profile-appearance"><span>Appearance</span><button type="button" onClick={toggle}>Use {theme === "night" ? "light" : "dark"} appearance</button></div><CareerDashboard profile={profile} onEdit={() => setEditing(true)} onLogout={() => { logout(); navigate("/", { replace: true }); }} /></>;
+  return <StudentPortfolio toggle={toggle} profile={profile} onEdit={() => setEditing(true)} onLogout={() => { logout(); navigate("/", { replace: true }); }} />;
 }
 
 function ProfileLoading() { return <main className="profile-page min-h-screen px-5 py-12"><div className="mx-auto max-w-6xl animate-pulse space-y-5"><div className="h-44 rounded-2xl bg-slate-200/70"/><div className="grid gap-6 lg:grid-cols-2"><div className="h-80 rounded-2xl bg-slate-200/70"/><div className="h-80 rounded-2xl bg-slate-200/70"/></div></div></main>; }
